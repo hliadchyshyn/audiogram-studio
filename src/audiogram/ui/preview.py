@@ -45,6 +45,10 @@ class Preview(QWidget):
         self._timer.start()
         self.update()
 
+    def adopt(self, old: "Preview") -> None:
+        """Show the same picture until the next one is ready."""
+        self.image, self._wave = old.image, old._wave
+
     def stop(self) -> None:
         self._timer.stop()
         self._next = None

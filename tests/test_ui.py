@@ -243,6 +243,27 @@ def test_language_switch_keeps_the_settings_and_is_remembered(window, tmp_path):
     again.close()
 
 
+def test_language_switch_keeps_the_result_and_the_view(window, tmp_path):
+    fill(window, tmp_path / "Мій подкаст", seconds=1)
+    window.panel.create_button.click()
+    wait(lambda: not window.panel.running)
+    window.panel.log_toggle.click()
+    window.tabs.setCurrentIndex(4)
+    wait(lambda: window.preview.image is not None)
+    edit(window, "wave.x", 1900)  # invalid, so the preview is not drawn again
+    log, panel = window.panel.log.toPlainText(), window.panel
+    window.change_language("uk")
+    assert window.panel is panel  # the same language changes nothing
+    window.change_language("en")
+    QApplication.processEvents()
+    assert window.panel is not panel
+    assert window.panel.log.toPlainText() == log != ""
+    assert window.panel.log.isVisible() and window.panel.open_button.isVisible()
+    assert window.panel.copy_button.isEnabled()
+    assert window.tabs.currentIndex() == 4
+    assert window.preview.image is not None
+
+
 def test_projects_and_presets(window, tmp_path, monkeypatch, shown):
     project, preset = tmp_path / "Проєкт.audiogram.json", tmp_path / "Стиль.preset.json"
     edit(window, "text.episode.text", "Перший")

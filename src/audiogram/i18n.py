@@ -295,7 +295,9 @@ EN = {
     "error.cancelled": "The render was cancelled.",
     "error.ffmpeg_failed": "ffmpeg failed. See the log for details.",
     "error.disk_full": "The disk is full.",
-    "error.output_locked": "The old video is open in another program. The new one is {detail}",
+    "error.output_locked": (
+        "The old video is open in another program. The new one was saved here: {detail}"
+    ),
     "error.file_error": "The file could not be read or written.",
     "error.unexpected": "Unexpected error.",
     "error.invalid_settings": "Correct the settings listed under the preview.",

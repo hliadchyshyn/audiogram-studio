@@ -77,6 +77,15 @@ class RenderPanel(QWidget):
             self._task.cancel()
             self._task.wait()
 
+    def adopt(self, old: "RenderPanel") -> None:
+        """Take over the last result and the log. The status is dropped with its language."""
+        self._plan, self._result = old._plan, old._result
+        self.log.setPlainText(old.log.toPlainText())
+        self.log_toggle.setChecked(old.log_toggle.isChecked())
+        self.copy_button.setEnabled(self._plan is not None)
+        self.progress.setValue(old.progress.value())
+        self._update_buttons()
+
     def show_status(self, text: str) -> None:
         self.status.setText(text)
 

@@ -7,7 +7,7 @@ from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import QLibraryInfo, QSettings, QStandardPaths, Qt, QTimer, QTranslator
-from PySide6.QtGui import QCloseEvent, QIcon
+from PySide6.QtGui import QActionGroup, QCloseEvent, QIcon
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QSplitter, QVBoxLayout, QWidget
 
 from audiogram.config import (
@@ -92,9 +92,11 @@ class MainWindow(QMainWindow):
         menu.addAction(tr("menu.bundled_ffmpeg"), self.use_bundled_ffmpeg)
         menu.addSeparator()
         languages = menu.addMenu(tr("menu.language"))
+        group = QActionGroup(languages)  # exactly one language is checked
         for code, name in LANGUAGES.items():
             action = languages.addAction(name)
             action.setCheckable(True)
+            group.addAction(action)
             action.setChecked(code == language())
             # Later, because changing the language deletes this menu.
             change = partial(self.change_language, code)
@@ -112,12 +114,17 @@ class MainWindow(QMainWindow):
     # Language
 
     def change_language(self, code: str) -> None:
-        if self.panel.running:  # rebuilding the window would lose the render
+        # Rebuilding the window would lose a running render.
+        if code == language() or self.panel.running:
             return
         self._settings.setValue("language", code)
         self._apply_language(code)
         self.preview.stop()
+        tabs, preview, panel = self.tabs, self.preview, self.panel
         self._build()
+        self.tabs.setCurrentIndex(tabs.currentIndex())
+        self.preview.adopt(preview)
+        self.panel.adopt(panel)
         self.set_config(self.cfg)
 
     def _apply_language(self, code: str) -> None:
