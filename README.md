@@ -1,0 +1,38 @@
+# Audiogram Studio
+
+Десктопний застосунок для Windows і macOS, який робить з аудіо подкасту відео для YouTube: обкладинка, текст і анімована звукова хвиля.
+
+Застосунок у розробці: поки що готовий лише каркас, графічного інтерфейсу ще немає.
+
+## Встановлення uv
+
+**Windows** (PowerShell):
+
+```
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+**macOS** (Terminal):
+
+```
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Після встановлення відкрийте новий термінал. Python 3.12 `uv` завантажить сам.
+
+## Запуск із вихідного коду
+
+```
+git clone <repo>
+cd audiogram-studio
+uv sync
+uv run python -m audiogram
+```
+
+## Перевірки для розробки
+
+```
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+```

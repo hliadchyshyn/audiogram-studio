@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Audiogram Studio
+*.part.mp4
+!packaging/audiogram.spec
