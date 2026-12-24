@@ -56,6 +56,12 @@ def test_failed_save_keeps_the_old_project(tmp_path, monkeypatch):
     assert path.read_bytes() == before
 
 
+def test_relative_paths_are_resolved_against_the_project_folder(tmp_path):
+    data = {"files": {"cover": "обкладинка.png", "audio": ""}}
+    cfg, _ = load(write(tmp_path / "p.json", data))
+    assert cfg.files == FilesConfig(cover=tmp_path / "обкладинка.png")
+
+
 def test_missing_fields_use_defaults_of_that_block(tmp_path):
     cfg, warnings = load(write(tmp_path / "p.json", {"text": {"episode": {"text": "Назва"}}}))
     assert warnings == []

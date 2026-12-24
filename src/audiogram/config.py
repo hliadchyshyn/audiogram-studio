@@ -135,6 +135,7 @@ class Config:
 
 def load(path: Path) -> tuple[Config, list[ConfigWarning]]:
     """Read a project file. Unknown or mistyped fields are skipped with a warning.
+    Relative paths are resolved against the folder of the project file.
 
     Raises OSError if the file cannot be read and ConfigError if it is not a usable project.
     Values are not range-checked here: call `validate` on the result.
@@ -148,7 +149,7 @@ def load(path: Path) -> tuple[Config, list[ConfigWarning]]:
     version = data.get("schema_version", SCHEMA_VERSION)
     if type(version) is not int or version != SCHEMA_VERSION:
         raise ConfigError("unsupported_schema", repr(version))
-    return _merge(Config(), data)
+    return _merge(Config(), data, path.absolute().parent)
 
 
 def save(cfg: Config, path: Path) -> None:
@@ -192,7 +193,9 @@ def _check_values(section: Any, prefix: str) -> Iterator[ConfigWarning]:
             yield ConfigWarning("invalid_color", name, value)
 
 
-def _merge(default: Any, data: dict[str, Any], prefix: str = "") -> tuple[Any, list[ConfigWarning]]:
+def _merge(
+    default: Any, data: dict[str, Any], folder: Path, prefix: str = ""
+) -> tuple[Any, list[ConfigWarning]]:
     """Return a copy of `default` with the usable values from `data`."""
     hints = get_type_hints(type(default))
     changes: dict[str, Any] = {}
@@ -202,11 +205,11 @@ def _merge(default: Any, data: dict[str, Any], prefix: str = "") -> tuple[Any, l
         if key not in hints:
             warnings.append(ConfigWarning("unknown_field", name))
         elif is_dataclass(hints[key]) and isinstance(value, dict):
-            changes[key], nested = _merge(getattr(default, key), value, name + ".")
+            changes[key], nested = _merge(getattr(default, key), value, folder, name + ".")
             warnings.extend(nested)
         elif _has_type(value, hints[key]):
             is_path = hints[key] == Path | None
-            changes[key] = (Path(value) if value else None) if is_path else value
+            changes[key] = (folder / value if value else None) if is_path else value
         else:
             warnings.append(ConfigWarning("invalid_type", name, repr(value)))
     return replace(default, **changes), warnings
