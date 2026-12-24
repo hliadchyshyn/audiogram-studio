@@ -67,12 +67,17 @@ def _background(
     if background.mode == "blur" and cover is not None:
         filled = ImageOps.fit(cover, BASE_SIZE, Image.Resampling.LANCZOS)
         blurred = filled.filter(ImageFilter.GaussianBlur(background.blur_radius))
-        return Image.blend(blurred, Image.new("RGB", BASE_SIZE), background.darken / 100)
+        return _darken(blurred, background.darken)
     if background.mode == "image":
         picture = _open_image(background.image, "background.image", background.color, warnings)
         if picture is not None:
-            return ImageOps.fit(picture, BASE_SIZE, Image.Resampling.LANCZOS)
+            filled = ImageOps.fit(picture, BASE_SIZE, Image.Resampling.LANCZOS)
+            return _darken(filled, background.darken)
     return Image.new("RGB", BASE_SIZE, background.color)
+
+
+def _darken(picture: Image.Image, percent: int) -> Image.Image:
+    return Image.blend(picture, Image.new("RGB", picture.size), percent / 100)
 
 
 def _draw_cover(frame: Image.Image, cover: Image.Image, cfg: Config) -> None:

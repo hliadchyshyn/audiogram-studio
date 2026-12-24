@@ -144,7 +144,7 @@ def test_background_modes(wide_cover):
     picture, _ = render_frame(
         with_cover(None, background={"mode": "image", "image": wide_cover, "darken": 40})
     )
-    assert picture.getpixel((960, 1000)) == GREEN
+    assert picture.getpixel((960, 1000)) == (0, 153, 0)
 
 
 def test_transparent_cover_is_filled_with_background_color(tmp_path):
