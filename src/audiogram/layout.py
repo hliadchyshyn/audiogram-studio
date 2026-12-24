@@ -4,6 +4,7 @@ Coordinates are for the base 1920x1080 frame. The config must have passed `confi
 """
 
 import re
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
@@ -13,8 +14,8 @@ from PIL import ImageFont
 
 from audiogram.config import BASE_HEIGHT, Config, ConfigWarning, TextBlock
 
-# shortcut: works from a source checkout only, the PyInstaller build (stage 5) needs its own path
-FONTS_DIR = Path(__file__).parents[2] / "assets" / "fonts"
+# PyInstaller unpacks the data files into the folder that it names in sys._MEIPASS.
+FONTS_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parents[2])) / "assets" / "fonts"
 
 
 @dataclass(frozen=True)

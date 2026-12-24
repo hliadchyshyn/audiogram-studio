@@ -17,6 +17,9 @@ dev = [
     "pytest",
     "ruff",
 ]
+build = [
+    "pyinstaller",
+]
 
 [build-system]
 requires = ["hatchling"]

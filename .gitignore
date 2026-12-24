@@ -228,4 +228,5 @@ __marimo__/
 
 # Internal documents, kept locally only
 /SPEC.md
+/SPEC.md.bak
 /AGENTS.md
