@@ -23,7 +23,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 ## Запуск із вихідного коду
 
 ```
-git clone <repo>
+git clone https://github.com/hliadchyshyn/audiogram-studio.git
 cd audiogram-studio
 uv sync
 uv run python -m audiogram
