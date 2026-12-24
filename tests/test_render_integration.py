@@ -80,6 +80,17 @@ def test_render_makes_a_video_with_a_wave(folder, renders):
     assert wave[1] >= 878 and wave[3] <= 1022
 
 
+def test_wave_fills_its_width_for_low_sample_rate_and_high_fps(folder):
+    cfg = make(folder, seconds=2, rate=8000)
+    cfg = replace(cfg, video=replace(cfg.video, fps=30))
+    RenderJob(prepare(cfg, FFMPEG)).run()
+    picture = folder / "frame.png"
+    ffmpeg("-ss", "1", "-i", cfg.files.output, "-frames:v", "1", picture)
+    with Image.open(picture) as image:
+        wave = image.convert("L").point(lambda v: 255 if v > 128 else 0).getbbox()
+    assert wave[0] <= 110 and wave[2] >= 1810
+
+
 def test_fragment(folder):
     cfg = make(folder)
     plan = prepare(cfg, FFMPEG, start=3.5, duration=1)

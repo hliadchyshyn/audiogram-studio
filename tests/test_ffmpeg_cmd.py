@@ -23,7 +23,7 @@ def filter_graph(cfg):
 
 def test_default_command_matches_the_reference():
     graph = (
-        "[1:a]aformat=channel_layouts=mono,"
+        "[1:a]aformat=channel_layouts=mono,aresample=43000,"
         "showwaves=s=1720x140:mode=cline:rate=25:colors=0xFFFFFF@1.0:draw=full[w];"
         "[0:v][w]overlay=100:880:shortest=1,format=yuv420p[v]"
     )
@@ -51,7 +51,10 @@ def test_settings_reach_the_command():
     cmd = " ".join(build_render_cmd(cfg, FRAME, FFMPEG))
     for part in ("-framerate 30", "-preset medium", "-crf 18", "-b:a 128k"):
         assert part in cmd
-    assert "[1:a]showwaves=s=1720x140:mode=p2p:rate=30:colors=0xFFCC00@0.55:draw=full[w]" in cmd
+    assert (
+        "[1:a]aresample=51600,showwaves=s=1720x140:mode=p2p:rate=30:colors=0xFFCC00@0.55:draw=full[w]"
+        in cmd
+    )
 
 
 def test_geometry_scales_with_resolution():

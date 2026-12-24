@@ -10,6 +10,7 @@ from audiogram.config import BASE_HEIGHT, BASE_WIDTH, Config
 from audiogram.errors import RenderError
 
 MAX_NAME_LENGTH = 100
+WAVE_SAMPLE_RATE = 44100  # approximate, the exact rate depends on the wave width
 
 
 def output_path(cfg: Config) -> Path:
@@ -60,10 +61,13 @@ def _filter_graph(cfg: Config) -> str:
     x = round(wave.x * frame_width / BASE_WIDTH)
     y = round(wave.y * frame_height / BASE_HEIGHT)
     mono = "aformat=channel_layouts=mono," if wave.mono else ""
+    # showwaves draws whole samples per column, so any other rate leaves the wave short.
+    columns = width * cfg.video.fps
+    rate = columns * max(1, round(WAVE_SAMPLE_RATE / columns))
     # draw=full: the default mode mixes overlapping samples and distorts the color and opacity.
     color = f"0x{wave.color.removeprefix('#')}@{wave.opacity / 100}"
     return (
-        f"[1:a]{mono}showwaves=s={width}x{height}:mode={wave.mode}"
+        f"[1:a]{mono}aresample={rate},showwaves=s={width}x{height}:mode={wave.mode}"
         f":rate={cfg.video.fps}:colors={color}:draw=full[w];"
         f"[0:v][w]overlay={x}:{y}:shortest=1,format=yuv420p[v]"
     )
