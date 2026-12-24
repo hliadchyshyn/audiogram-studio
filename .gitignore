@@ -225,3 +225,7 @@ __marimo__/
 # Audiogram Studio
 *.part.mp4
 !packaging/audiogram.spec
+
+# Internal documents, kept locally only
+/SPEC.md
+/AGENTS.md

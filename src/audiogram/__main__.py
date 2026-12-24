@@ -19,7 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     parser.parse_args(argv)
-    # The GUI replaces this in stage 4 (SPEC.md, section 9).
+    # The GUI replaces this in stage 4.
     parser.print_help()
     return 0
 
