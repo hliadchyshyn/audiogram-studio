@@ -41,6 +41,7 @@ class MainWindow(QMainWindow):
         self._last = data_dir / "last.audiogram.json"
         self._settings = QSettings(str(data_dir / "settings.ini"), QSettings.Format.IniFormat)
         self._probes: list[Task] = []
+        self._latest_probe: Task | None = None
         self.cfg = Config()
         self.tabs = SettingsTabs()
         self.preview = Preview()
@@ -139,17 +140,19 @@ class MainWindow(QMainWindow):
     # Audio duration
 
     def _probe_audio(self) -> None:
+        self._latest_probe = None
         self.tabs.audio_info.clear()
         audio, ffmpeg = self.cfg.files.audio, self._ffmpeg()
         if audio is None:
             return
         task = Task(self)
         self._probes.append(task)
+        self._latest_probe = task
 
         def show(text: str) -> None:
             self._probes.remove(task)
             task.deleteLater()
-            if audio == self.cfg.files.audio:  # another file may be chosen by now
+            if task is self._latest_probe:  # another file or ffmpeg may be chosen by now
                 self.tabs.audio_info.setText(text)
 
         task.done.connect(lambda seconds: show(tr("audio.duration", duration=format_time(seconds))))

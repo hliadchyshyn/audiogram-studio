@@ -3,6 +3,7 @@
 import re
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import fields, is_dataclass, replace
 from pathlib import Path
@@ -47,7 +48,10 @@ def window(app, tmp_path, monkeypatch, shown):
     window = MainWindow(tmp_path / "дані")
     window.show()
     yield window
+    # Shown by pytest when the test fails.
+    print("status:", ascii(window.panel.status.text()), "progress:", window.panel.progress.value())
     window.close()
+    print("log:", ascii(window.panel.log.toPlainText()[-3000:]))
 
 
 def wait(condition, seconds: float = 20) -> None:
@@ -289,6 +293,26 @@ def test_broken_ffmpeg_is_named_and_can_be_reset(window, tmp_path, monkeypatch):
     wait(lambda: "ffmpeg не знайдено" in window.tabs.audio_info.text())
     window.use_bundled_ffmpeg()
     wait(lambda: window.tabs.audio_info.text() == "Тривалість: 0:01")
+
+
+def test_slow_old_probe_does_not_replace_the_new_result(window, tmp_path, monkeypatch):
+    release = threading.Event()
+
+    def probe(ffmpeg, audio):
+        if audio.name == "old.wav":
+            release.wait(10)
+            return 1
+        return 2
+
+    monkeypatch.setattr("audiogram.ui.main_window.probe_duration", probe)
+    edit(window, "files.audio", tmp_path / "old.wav")
+    edit(window, "files.audio", tmp_path / "new.wav")
+    wait(lambda: window.tabs.audio_info.text() == "Тривалість: 0:02")
+    edit(window, "files.audio", tmp_path / "old.wav")
+    edit(window, "files.audio", tmp_path / "new.wav")
+    release.set()
+    wait(lambda: not window._probes)
+    assert window.tabs.audio_info.text() == "Тривалість: 0:02"
 
 
 def test_save_frame(window, tmp_path, monkeypatch, shown):
