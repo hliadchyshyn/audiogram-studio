@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "files": {
+    "cover": "demo-cover.png"
+  },
+  "text": {
+    "podcast": {
+      "text": "Доріжка і Швидкість"
+    },
+    "episode": {
+      "text": "#4 Про те, яким був 2026 рік у світі легкої атлетики"
+    },
+    "hosts": {
+      "text": "Ігор і Оля"
+    }
+  }
+}
