@@ -2,7 +2,7 @@
 
 Десктопний застосунок для Windows і macOS, який робить з аудіо подкасту відео для YouTube: обкладинка, текст і анімована звукова хвиля.
 
-Застосунок у розробці: поки що готовий рендер кадру з командного рядка, відео й графічного інтерфейсу ще немає.
+Застосунок у розробці: поки що відео можна створити з командного рядка, графічного інтерфейсу ще немає.
 
 ## Встановлення uv
 
@@ -34,6 +34,20 @@ uv run python -m audiogram
 ```
 uv run python -m audiogram frame examples/demo.audiogram.json -o frame.png
 ```
+
+## Відео з командного рядка
+
+У файлі проєкту вкажіть `files.audio` і `files.cover`. Відносні шляхи рахуються від теки проєкту.
+
+```
+uv run python -m audiogram render project.json -o video.mp4
+uv run python -m audiogram render project.json -o test.mp4 --start 60 --duration 15
+uv run python -m audiogram print-cmd project.json
+```
+
+Без `-o` відео зберігається поруч з аудіо під назвою випуску. `print-cmd` показує команду ffmpeg для PowerShell (Windows) або Terminal (macOS); її результат зберігається у файл `*.part.mp4`.
+
+Журнали й кадри всіх рендерів лежать у `%LOCALAPPDATA%\AudiogramStudio\renders` (Windows) або `~/Library/Logs/AudiogramStudio/renders` (macOS).
 
 ## Перевірки для розробки
 
