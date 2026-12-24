@@ -19,6 +19,7 @@ analysis = Analysis(
     # The ffmpeg executable is collected by the imageio_ffmpeg hook of PyInstaller.
     datas=[
         (str(ROOT / "assets" / "fonts"), "assets/fonts"),
+        (ICON, "assets"),
         (str(ROOT / "LICENSE"), "."),
         (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."),
         (str(ROOT / "packaging" / "licenses"), "licenses"),

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QCoreApplication, QPoint
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QSlider, QSpinBox
@@ -48,6 +48,7 @@ def window(app, tmp_path, monkeypatch, shown):
     window = MainWindow(tmp_path / "дані")
     window.show()
     yield window
+    i18n.set_language("uk")
     # Shown by pytest when the test fails.
     print("status:", ascii(window.panel.status.text()), "progress:", window.panel.progress.value())
     window.close()
@@ -108,6 +109,9 @@ def test_every_code_has_a_text():
     errors = set(re.findall(r'(?:ConfigError|RenderError)\(\s*"(\w+)"', source))
     errors |= set(re.findall(r'code = "(\w+)"', source))
     assert len(warnings) > 5 and len(errors) > 5
+    assert i18n.EN.keys() == i18n.UK.keys()
+    for key, text in i18n.UK.items():
+        assert re.findall(r"{\w+}", text) == re.findall(r"{\w+}", i18n.EN[key]), key
     assert {f"warning.{code}" for code in warnings} <= i18n.UK.keys()
     assert {f"error.{code}" for code in errors} <= i18n.UK.keys()
 
@@ -209,6 +213,33 @@ def test_closing_stops_the_render_and_settings_are_restored(window, tmp_path, mo
     again = MainWindow(tmp_path / "дані")
     assert again.cfg == window.cfg
     assert again.tabs.editors["wave.color"].value() == "#FFCC00"
+    again.close()
+
+
+def test_language_switch_keeps_the_settings_and_is_remembered(window, tmp_path):
+    fill(window, tmp_path / "Мій подкаст", seconds=1)
+    before = window.cfg
+    (menu,) = [a.menu() for a in window.menuBar().actions() if a.text() == "Налаштування"]
+    (languages,) = [a.menu() for a in menu.actions() if a.menu()]
+    (english,) = [a for a in languages.actions() if a.text() == "English"]
+    english.trigger()
+    wait(lambda: window.panel.create_button.text() == "Create video")
+    assert window.cfg == before
+    assert window.tabs.editors["text.episode.text"].value() == "Назва"
+    wait(lambda: window.tabs.audio_info.text() == "Duration: 0:01")
+    wait(lambda: window.preview.image is not None)
+    assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Yes"
+    window.panel.create_button.click()
+    window.change_language("uk")
+    assert window.panel.create_button.text() == "Create video"  # not during a render
+    wait(lambda: not window.panel.running)
+    window.close()
+
+    again = MainWindow(tmp_path / "дані")
+    assert again.panel.create_button.text() == "Create video"
+    again.change_language("uk")
+    assert again.panel.create_button.text() == "Створити відео"
+    assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "Т&ак"
     again.close()
 
 

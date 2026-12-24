@@ -3,10 +3,11 @@
 import os
 import sys
 from contextlib import suppress
+from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QStandardPaths, Qt, QTimer
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtCore import QLibraryInfo, QSettings, QStandardPaths, Qt, QTimer, QTranslator
+from PySide6.QtGui import QCloseEvent, QIcon
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QSplitter, QVBoxLayout, QWidget
 
 from audiogram.config import (
@@ -23,7 +24,8 @@ from audiogram.errors import AudiogramError
 from audiogram.ffmpeg_cmd import output_path
 from audiogram.ffmpeg_locate import locate_ffmpeg
 from audiogram.frame import render_frame
-from audiogram.i18n import error_text, tr, warnings_text
+from audiogram.i18n import LANGUAGES, error_text, language, set_language, tr, warnings_text
+from audiogram.layout import ASSETS_DIR
 from audiogram.probe import probe_duration
 from audiogram.runner import check_output
 from audiogram.ui import dialogs
@@ -44,15 +46,18 @@ class MainWindow(QMainWindow):
         self._probes: list[Task] = []
         self._latest_probe: Task | None = None
         self.cfg = Config()
+        self._translator = QTranslator(self)
+        self._apply_language(str(self._settings.value("language", "uk")))
+        self._build()
+        self.resize(1360, 800)
+        self._restore()
+
+    def _build(self) -> None:
+        """Create the content. Called again when the language changes."""
         self.tabs = SettingsTabs()
         self.preview = Preview()
         self.panel = RenderPanel()
         self.warnings = QLabel(wordWrap=True)
-        self._build()
-        self._connect()
-        self._restore()
-
-    def _build(self) -> None:
         self.setWindowTitle(tr("app.title"))
         right = QWidget()
         layout = QVBoxLayout(right)
@@ -69,8 +74,11 @@ class MainWindow(QMainWindow):
         layout.addWidget(splitter, 1)
         layout.addWidget(self.panel)
         self.setCentralWidget(central)
-        self.resize(1360, 800)
+        self._build_menu()
+        self._connect()
 
+    def _build_menu(self) -> None:
+        self.menuBar().clear()
         menu = self.menuBar().addMenu(tr("menu.file"))
         menu.addAction(tr("menu.open_project"), "Ctrl+O", self.open_project)
         menu.addAction(tr("menu.save_project"), "Ctrl+S", self.save_project)
@@ -82,6 +90,16 @@ class MainWindow(QMainWindow):
         menu = self.menuBar().addMenu(tr("menu.settings"))
         menu.addAction(tr("menu.choose_ffmpeg"), self.choose_ffmpeg)
         menu.addAction(tr("menu.bundled_ffmpeg"), self.use_bundled_ffmpeg)
+        menu.addSeparator()
+        languages = menu.addMenu(tr("menu.language"))
+        for code, name in LANGUAGES.items():
+            action = languages.addAction(name)
+            action.setCheckable(True)
+            action.setChecked(code == language())
+            # Later, because changing the language deletes this menu.
+            change = partial(self.change_language, code)
+            action.triggered.connect(lambda _, change=change: QTimer.singleShot(0, change))
+        menu.aboutToShow.connect(lambda: languages.setEnabled(not self.panel.running))
 
     def _connect(self) -> None:
         self.tabs.changed.connect(self._on_changed)
@@ -90,6 +108,25 @@ class MainWindow(QMainWindow):
         self.panel.create_requested.connect(self.create_video)
         self.panel.test_requested.connect(self.test_render)
         self.panel.save_frame_requested.connect(self.save_frame)
+
+    # Language
+
+    def change_language(self, code: str) -> None:
+        if self.panel.running:  # rebuilding the window would lose the render
+            return
+        self._settings.setValue("language", code)
+        self._apply_language(code)
+        self.preview.stop()
+        self._build()
+        self.set_config(self.cfg)
+
+    def _apply_language(self, code: str) -> None:
+        set_language(code)
+        # Standard buttons such as Yes and No. Qt itself is in English.
+        QApplication.removeTranslator(self._translator)
+        folder = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+        if language() != "en" and self._translator.load(f"qtbase_{language()}", folder):
+            QApplication.installTranslator(self._translator)
 
     # Settings
 
@@ -258,12 +295,14 @@ class MainWindow(QMainWindow):
         for task in self._probes:
             task.wait()
         self._remember()
+        QApplication.removeTranslator(self._translator)
         event.accept()
 
 
 def run() -> int:
     app = QApplication(sys.argv[:1])
     app.setApplicationName("AudiogramStudio")
+    app.setWindowIcon(QIcon(str(ASSETS_DIR / "icon.png")))
     location = QStandardPaths.StandardLocation.AppConfigLocation
     window = MainWindow(Path(QStandardPaths.writableLocation(location)))
     window.show()

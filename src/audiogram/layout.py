@@ -15,7 +15,8 @@ from PIL import ImageFont
 from audiogram.config import BASE_HEIGHT, Config, ConfigWarning, TextBlock
 
 # PyInstaller unpacks the data files into the folder that it names in sys._MEIPASS.
-FONTS_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parents[2])) / "assets" / "fonts"
+ASSETS_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parents[2])) / "assets"
+FONTS_DIR = ASSETS_DIR / "fonts"
 
 
 @dataclass(frozen=True)
