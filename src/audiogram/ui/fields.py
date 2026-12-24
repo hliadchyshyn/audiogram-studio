@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPlainTextEdit,
     QPushButton,
+    QSlider,
     QSpinBox,
     QTimeEdit,
     QToolButton,
@@ -25,6 +26,7 @@ from audiogram.i18n import STRINGS, tr
 from audiogram.ui import dialogs
 
 MIDNIGHT = QTime(0, 0)
+SLIDER_FIELDS = ("opacity", "darken", "blur_radius")
 PATH_FILTERS = {
     "files.audio": "filter.audio",
     "files.cover": "filter.image",
@@ -67,13 +69,22 @@ class Editor(QWidget):
 
 
 class NumberEditor(Editor):
-    def __init__(self, kind: type, low: float, high: float) -> None:
+    def __init__(self, kind: type, low: float, high: float, *, with_slider: bool = False) -> None:
         super().__init__()
         self._spin = QSpinBox() if kind is int else QDoubleSpinBox(singleStep=0.05)
         self._spin.setRange(low, high)
         self._ignore_wheel(self._spin)
         self._spin.valueChanged.connect(self._emit)
-        self._add(self._spin)
+        self._slider: QSlider | None = None
+        if not with_slider:
+            self._add(self._spin)
+            return
+        self._slider = QSlider(Qt.Orientation.Horizontal)
+        self._slider.setRange(low, high)
+        self._ignore_wheel(self._slider)
+        self._slider.valueChanged.connect(self._spin.setValue)
+        self._spin.valueChanged.connect(self._slider.setValue)
+        self._add(self._slider, self._spin)
 
     def value(self) -> float:
         return self._spin.value()
@@ -82,6 +93,9 @@ class NumberEditor(Editor):
         with QSignalBlocker(self._spin):
             # Qt fails on numbers that do not fit into 32 bits.
             self._spin.setValue(min(max(value, self._spin.minimum()), self._spin.maximum()))
+        if self._slider is not None:
+            with QSignalBlocker(self._slider):
+                self._slider.setValue(self._spin.value())
 
 
 class TimeEditor(Editor):
@@ -253,7 +267,8 @@ def make_editor(path: str) -> Editor:
     if "color" in metadata:
         return ColorEditor()
     if "range" in metadata:
-        return NumberEditor(kind, *metadata["range"])
+        with_slider = path.rpartition(".")[2] in SLIDER_FIELDS
+        return NumberEditor(kind, *metadata["range"], with_slider=with_slider)
     if kind is bool:
         return BoolEditor()
     return LineEditor() if kind is str else PathEditor(path)

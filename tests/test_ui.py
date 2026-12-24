@@ -13,7 +13,7 @@ from PIL import Image
 from PySide6.QtCore import QPoint
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QSlider, QSpinBox
 
 from audiogram import i18n, runner
 from audiogram.config import Config, get_value, load, with_value
@@ -276,6 +276,17 @@ def test_title_keeps_non_breaking_spaces_and_line_breaks(window):
     cfg = with_value(Config(), "text.episode.text", "у\u00a02026\nроці")
     window.set_config(cfg)
     assert window.cfg == cfg
+
+
+def test_slider_and_number_follow_each_other(window):
+    editor = window.tabs.editors["background.darken"]
+    slider, number = editor.findChild(QSlider), editor.findChild(QSpinBox)
+    slider.setValue(70)
+    assert (number.value(), window.cfg.background.darken) == (70, 70)
+    number.setValue(20)
+    assert (slider.value(), window.cfg.background.darken) == (20, 20)
+    window.set_config(Config())
+    assert (slider.value(), number.value()) == (45, 45)
 
 
 def test_huge_and_negative_numbers_are_clamped(window):
