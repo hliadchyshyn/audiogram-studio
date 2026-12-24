@@ -10,9 +10,14 @@ from audiogram.config import (
     ConfigWarning,
     FilesConfig,
     TextBlock,
+    apply_preset,
+    field_info,
+    get_value,
     load,
     save,
     validate,
+    with_value,
+    without_episode,
 )
 
 
@@ -130,6 +135,28 @@ def test_unusable_file_raises(tmp_path, content, code):
     with pytest.raises(ConfigError) as error:
         load(path)
     assert error.value.code == code
+
+
+def test_fields_are_accessible_by_path():
+    cfg = with_value(Config(), "text.episode.size", 50)
+    assert get_value(cfg, "text.episode.size") == 50
+    assert cfg == with_section("text", episode=replace(Config().text.episode, size=50))
+    assert field_info("text.episode.size") == (int, {"range": (10, 300)})
+    assert field_info("files.audio") == (Path | None, {})
+
+
+def test_preset_changes_the_style_but_not_the_episode(tmp_path):
+    files = FilesConfig(audio=Path("a.wav"), cover=Path("c.png"), output=Path("o.mp4"))
+    old = replace(with_section("wave", color="#FFCC00"), files=files)
+    old = with_value(with_value(old, "text.episode.text", "Стара"), "text.hosts.text", "Ведучі")
+    preset = without_episode(old)
+    assert preset.files == FilesConfig()
+    assert preset.text.episode.text == ""
+    current = with_value(Config(), "text.episode.text", "Нова")
+    current = replace(current, files=FilesConfig(audio=Path("b.wav")))
+    result = apply_preset(preset, current)
+    assert (result.wave.color, result.text.hosts.text) == ("#FFCC00", "Ведучі")
+    assert (result.files, result.text.episode.text) == (current.files, "Нова")
 
 
 def test_defaults_are_valid():

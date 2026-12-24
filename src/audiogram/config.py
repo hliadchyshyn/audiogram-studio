@@ -9,6 +9,7 @@ import re
 import sys
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field, fields, is_dataclass, replace
+from operator import attrgetter
 from pathlib import Path
 from typing import Any, get_type_hints
 
@@ -155,6 +156,39 @@ def save(cfg: Config, path: Path) -> None:
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(content + "\n", encoding="utf-8")
     temporary.replace(path)
+
+
+def field_info(path: str) -> tuple[Any, dict[str, Any]]:
+    """Return the type and the metadata (range, choices, color) of a field like `wave.color`."""
+    owner: Any = Config
+    *sections, name = path.split(".")
+    for section in sections:
+        owner = get_type_hints(owner)[section]
+    metadata = next(item.metadata for item in fields(owner) if item.name == name)
+    return get_type_hints(owner)[name], dict(metadata)
+
+
+def get_value(cfg: Config, path: str) -> Any:
+    return attrgetter(path)(cfg)
+
+
+def with_value(section: Any, path: str, value: Any) -> Any:
+    """Return a copy with the field at `path` (like `text.episode.size`) replaced."""
+    name, _, rest = path.partition(".")
+    if rest:
+        value = with_value(getattr(section, name), rest, value)
+    return replace(section, **{name: value})
+
+
+def without_episode(cfg: Config) -> Config:
+    """Return the style preset: everything except the input and output files and the title."""
+    return with_value(replace(cfg, files=FilesConfig()), "text.episode.text", "")
+
+
+def apply_preset(preset: Config, current: Config) -> Config:
+    """Take the style from the preset and keep the files and the title of the current episode."""
+    styled = replace(preset, files=current.files)
+    return with_value(styled, "text.episode.text", current.text.episode.text)
 
 
 def validate(cfg: Config) -> list[ConfigWarning]:
