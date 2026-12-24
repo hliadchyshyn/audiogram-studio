@@ -48,12 +48,12 @@ def _seconds(text: str) -> float:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
+    args = build_parser().parse_args(argv)
     if args.command is None:
-        # The GUI replaces this in stage 4.
-        parser.print_help()
-        return 0
+        # Imported here so that the other commands do not need Qt.
+        from audiogram.ui.main_window import run
+
+        return run()
     try:
         cfg = _load_valid(args.project)
         if cfg is None:
