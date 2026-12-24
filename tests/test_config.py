@@ -100,8 +100,9 @@ def test_non_finite_number_is_rejected(tmp_path, number):
     assert [w.code for w in warnings] == ["invalid_type"]
 
 
-def test_text_that_cannot_be_saved_is_rejected(tmp_path):
-    data = {"text": {"episode": {"text": "a\ud800b"}}}
+@pytest.mark.parametrize("text", ["a\ud800b", "a\0b"])
+def test_unusable_characters_are_rejected(tmp_path, text):
+    data = {"text": {"episode": {"text": text}}}
     cfg, warnings = load(write(tmp_path / "p.json", data))
     assert [(w.code, w.field) for w in warnings] == [("invalid_type", "text.episode.text")]
     save(cfg, tmp_path / "p.json")

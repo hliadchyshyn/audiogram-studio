@@ -12,6 +12,8 @@ from dataclasses import asdict, dataclass, field, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any, get_type_hints
 
+from audiogram.errors import AudiogramError
+
 SCHEMA_VERSION = 1
 BASE_WIDTH = 1920
 BASE_HEIGHT = 1080
@@ -26,13 +28,8 @@ class ConfigWarning:
     detail: str = ""
 
 
-class ConfigError(Exception):
+class ConfigError(AudiogramError):
     """The project file cannot be used at all."""
-
-    def __init__(self, code: str, detail: str = "") -> None:
-        super().__init__(f"{code}: {detail}")
-        self.code = code
-        self.detail = detail
 
 
 def _num(default: float, low: float, high: float) -> Any:
@@ -216,8 +213,8 @@ def _merge(
 
 
 def _has_type(value: Any, expected: Any) -> bool:
-    if isinstance(value, str) and re.search("[\ud800-\udfff]", value):
-        return False  # a lone surrogate cannot be saved as UTF-8
+    if isinstance(value, str) and re.search("[\0\ud800-\udfff]", value):
+        return False  # NUL is not allowed in paths, a lone surrogate cannot be saved as UTF-8
     if expected == Path | None:
         return value is None or isinstance(value, str)
     if expected is float:
