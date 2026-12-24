@@ -25,11 +25,12 @@ def test_default_command_matches_the_reference():
     graph = (
         "[1:a]aformat=channel_layouts=mono,aresample=43000,"
         "showwaves=s=1720x140:mode=cline:rate=25:colors=0xFFFFFF@1.0:draw=full[w];"
-        "[0:v][w]overlay=100:880:shortest=1,format=yuv420p[v]"
+        "[0:v]loop=loop=-1:size=1[bg];"
+        "[bg][w]overlay=100:880:shortest=1,format=yuv420p[v]"
     )
     expected = (
         "ffmpeg -y -hide_banner -nostats -progress pipe:1 "
-        "-loop 1 -framerate 25 -i frame.png -i audio.wav "
+        "-framerate 25 -i frame.png -i audio.wav "
         f"-filter_complex {graph} -map [v] -map 1:a "
         "-c:v libx264 -preset veryfast -crf 20 -c:a aac -b:a 256k "
         "-shortest -movflags +faststart -f mp4 out.part.mp4"

@@ -41,7 +41,7 @@ def build_render_cmd(
     video = cfg.video
     return [
         *(str(ffmpeg_path), "-y", "-hide_banner", "-nostats", "-progress", "pipe:1"),
-        *("-loop", "1", "-framerate", str(video.fps), "-i", str(frame_png)),
+        *("-framerate", str(video.fps), "-i", str(frame_png)),
         *(() if start is None else ("-ss", str(start))),
         *(() if duration is None else ("-t", str(duration))),
         *("-i", str(cfg.files.audio)),
@@ -69,7 +69,10 @@ def _filter_graph(cfg: Config) -> str:
     return (
         f"[1:a]{mono}aresample={rate},showwaves=s={width}x{height}:mode={wave.mode}"
         f":rate={cfg.video.fps}:colors={color}:draw=full[w];"
-        f"[0:v][w]overlay={x}:{y}:shortest=1,format=yuv420p[v]"
+        # The loop filter decodes the picture once. With the input option `-loop 1` a slow computer
+        # falls behind the audio, and ffmpeg fills gigabytes of memory with waiting wave frames.
+        "[0:v]loop=loop=-1:size=1[bg];"
+        f"[bg][w]overlay={x}:{y}:shortest=1,format=yuv420p[v]"
     )
 
 
