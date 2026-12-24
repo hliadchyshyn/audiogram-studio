@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # builds the archives without publishing a release
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: windows-x64 }
+          - { os: macos-latest, target: macos-arm64 }
+          - { os: macos-15-intel, target: macos-x64 }
+    runs-on: ${{ matrix.os }}
+    env:
+      ARCHIVE: AudiogramStudio-${{ matrix.target }}.zip
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
+      - run: uv sync --locked --group build
+      - run: uv run --no-sync pyinstaller --noconfirm packaging/audiogram.spec
+      - name: Test and pack (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          uv run --no-sync python packaging/smoke_test.py dist/AudiogramStudio/AudiogramStudio.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive dist/AudiogramStudio $env:ARCHIVE
+      - name: Test and pack (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          codesign --verify --deep --strict dist/AudiogramStudio.app
+          uv run --no-sync python packaging/smoke_test.py dist/AudiogramStudio.app/Contents/MacOS/AudiogramStudio
+          ditto -c -k --keepParent dist/AudiogramStudio.app "$ARCHIVE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: archives
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" archives/*.zip THIRD_PARTY_NOTICES.md --verify-tag --generate-notes
