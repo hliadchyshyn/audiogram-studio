@@ -11,7 +11,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-START_SECONDS = 8
+START_TIMEOUT = 40  # seconds, the first start of an application may be slow
 
 
 def main(app: Path) -> None:
@@ -38,16 +38,11 @@ def main(app: Path) -> None:
         assert b"ftyp" in video.read_bytes()[:16]
         print("render: ok,", video.stat().st_size, "bytes")
 
-        window = subprocess.Popen([app], env=environment)
-        try:
-            code = window.wait(START_SECONDS)
-        except subprocess.TimeoutExpired:
-            print("window: ok, still running after", START_SECONDS, "seconds")
-        else:
-            raise SystemExit(f"the window exited with code {code}")
-        finally:
-            window.kill()
-            window.wait()
+        # A windowed build shows an error dialog and stays alive when it cannot start,
+        # so only a clean exit requested by the variable proves that the window works.
+        environment["AUDIOGRAM_SMOKE_TEST"] = "1"
+        subprocess.run([app], env=environment, check=True, timeout=START_TIMEOUT)
+        print("window: ok")
 
 
 if __name__ == "__main__":

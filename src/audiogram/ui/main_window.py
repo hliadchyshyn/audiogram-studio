@@ -1,10 +1,11 @@
 """The main window: connects the settings, the preview and the render panel."""
 
+import os
 import sys
 from contextlib import suppress
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QStandardPaths, Qt
+from PySide6.QtCore import QSettings, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QSplitter, QVBoxLayout, QWidget
 
@@ -266,4 +267,7 @@ def run() -> int:
     location = QStandardPaths.StandardLocation.AppConfigLocation
     window = MainWindow(Path(QStandardPaths.writableLocation(location)))
     window.show()
+    if "AUDIOGRAM_SMOKE_TEST" in os.environ:  # set by packaging/smoke_test.py
+        # exit() instead of quit(): it does not close the window, which would save the settings.
+        QTimer.singleShot(2000, lambda: app.exit(0))
     return app.exec()
