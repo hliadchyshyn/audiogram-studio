@@ -13,6 +13,7 @@ from audiogram.config import (
     apply_preset,
     field_info,
     get_value,
+    keep_wave_in_frame,
     load,
     save,
     validate,
@@ -157,6 +158,13 @@ def test_preset_changes_the_style_but_not_the_episode(tmp_path):
     result = apply_preset(preset, current)
     assert (result.wave.color, result.text.hosts.text) == ("#FFCC00", "Ведучі")
     assert (result.files, result.text.episode.text) == (current.files, "Нова")
+
+
+def test_wave_is_moved_into_the_frame_only_as_far_as_needed():
+    assert keep_wave_in_frame(Config()) == Config()
+    moved = keep_wave_in_frame(with_section("wave", width=1900, height=300)).wave
+    assert (moved.x, moved.y) == (20, 780)
+    assert (moved.width, moved.height) == (1900, 300)
 
 
 def test_defaults_are_valid():

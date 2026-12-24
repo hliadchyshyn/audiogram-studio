@@ -15,6 +15,7 @@ from audiogram.i18n import tr
 from audiogram.ui.tasks import Task
 
 DEBOUNCE_MS = 150
+SAMPLE_PEAK = 0.3  # of the full volume, like an ordinary voice recording
 
 
 class Preview(QWidget):
@@ -124,7 +125,10 @@ def draw_sample_wave(painter: QPainter, wave: WaveConfig) -> None:
 def _sample(wave: WaveConfig) -> list[float]:
     """Return offsets from the middle line that look like speech, the same on every call."""
     noise = random.Random(4)
-    return [
-        abs(math.sin(x / 75) * math.sin(x / 270 + 1)) * noise.uniform(-0.45, 0.45) * wave.height
+    limit = wave.height / 2
+    peak = limit * SAMPLE_PEAK * wave.gain / 100
+    offsets = (
+        abs(math.sin(x / 75) * math.sin(x / 270 + 1)) * noise.uniform(-peak, peak)
         for x in range(wave.width)
-    ]
+    )
+    return [max(-limit, min(limit, offset)) for offset in offsets]

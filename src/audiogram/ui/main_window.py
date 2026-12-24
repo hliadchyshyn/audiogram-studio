@@ -14,6 +14,8 @@ from audiogram.config import (
     Config,
     ConfigError,
     apply_preset,
+    get_value,
+    keep_wave_in_frame,
     load,
     save,
     validate,
@@ -144,6 +146,11 @@ class MainWindow(QMainWindow):
 
     def _on_changed(self, path: str, value: object) -> None:
         self.cfg = with_value(self.cfg, path, value)
+        if path.startswith("wave."):
+            self.cfg = keep_wave_in_frame(self.cfg)
+            for position in ("wave.x", "wave.y"):
+                if self.tabs.editors[position].value() != get_value(self.cfg, position):
+                    self.tabs.editors[position].set_value(get_value(self.cfg, position))
         self._refresh()
         if path == "files.audio":
             self._probe_audio()

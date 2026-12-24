@@ -58,6 +58,12 @@ def test_settings_reach_the_command():
     )
 
 
+def test_gain_applies_to_the_wave_only():
+    cmd = build_render_cmd(make(wave={"gain": 350}), FRAME, FFMPEG)
+    assert "aresample=43000,volume=3.5,showwaves=" in cmd[cmd.index("-filter_complex") + 1]
+    assert cmd[cmd.index("[v]") + 1 : cmd.index("[v]") + 3] == ["-map", "1:a"]
+
+
 def test_geometry_scales_with_resolution():
     graph = filter_graph(make(video={"resolution": "1280x720"}))
     assert "s=1147x93:" in graph

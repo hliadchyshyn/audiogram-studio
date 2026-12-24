@@ -26,7 +26,7 @@ from audiogram.i18n import STRINGS, tr
 from audiogram.ui import dialogs
 
 MIDNIGHT = QTime(0, 0)
-SLIDER_FIELDS = ("opacity", "darken", "blur_radius")
+SLIDER_FIELDS = ("opacity", "darken", "blur_radius", "gain")
 PATH_FILTERS = {
     "files.audio": "filter.audio",
     "files.cover": "filter.image",

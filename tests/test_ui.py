@@ -16,7 +16,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QSlider, QSpinBox
 
 from audiogram import i18n, runner
-from audiogram.config import Config, get_value, load, with_value
+from audiogram.config import Config, get_value, load, validate, with_value
 from audiogram.ffmpeg_locate import locate_ffmpeg
 from audiogram.probe import probe_duration
 from audiogram.ui import dialogs
@@ -147,8 +147,8 @@ def test_sample_wave_uses_the_chosen_color(window):
 
 def test_invalid_geometry_blocks_rendering(window, tmp_path, shown):
     fill(window, tmp_path / "Мій подкаст", seconds=1)
-    edit(window, "wave.x", 1000)
-    assert "Хвиля: виходить за межі кадру" in window.warnings.text()
+    edit(window, "cover.y", 900)
+    assert "Обкладинка: виходить за межі кадру" in window.warnings.text()
     window.panel.create_button.click()
     assert shown == [i18n.tr("error.invalid_settings")]
     assert not window.panel.running
@@ -250,7 +250,7 @@ def test_language_switch_keeps_the_result_and_the_view(window, tmp_path):
     window.panel.log_toggle.click()
     window.tabs.setCurrentIndex(4)
     wait(lambda: window.preview.image is not None)
-    edit(window, "wave.x", 1900)  # invalid, so the preview is not drawn again
+    edit(window, "cover.y", 900)  # invalid, so the preview is not drawn again
     log, panel = window.panel.log.toPlainText(), window.panel
     window.change_language("uk")
     assert window.panel is panel  # the same language changes nothing
@@ -315,9 +315,9 @@ def test_wheel_does_not_change_values(window):
 
 
 def test_late_preview_does_not_hide_invalid_settings(window):
-    edit(window, "wave.x", 101)
+    edit(window, "cover.y", 101)
     window.preview._start()
-    edit(window, "wave.x", 1000)
+    edit(window, "cover.y", 900)
     rendered = []
     window.preview.rendered.connect(rendered.append)
     wait(lambda: rendered)
@@ -339,6 +339,17 @@ def test_slider_and_number_follow_each_other(window):
     assert (slider.value(), window.cfg.background.darken) == (20, 20)
     window.set_config(Config())
     assert (slider.value(), number.value()) == (45, 45)
+
+
+def test_bigger_wave_moves_into_the_frame(window):
+    edit(window, "wave.height", 280)
+    edit(window, "wave.width", 1900)
+    assert (window.cfg.wave.x, window.cfg.wave.y) == (20, 800)
+    assert window.tabs.editors["wave.x"].value() == 20
+    assert window.tabs.editors["wave.y"].value() == 800
+    edit(window, "wave.y", 1000)
+    assert window.tabs.editors["wave.y"].value() == window.cfg.wave.y == 800
+    assert validate(window.cfg) == []
 
 
 def test_huge_and_negative_numbers_are_clamped(window):

@@ -101,6 +101,7 @@ class WaveConfig:
     mode: str = _choice("cline", "line", "p2p", "cline", "point")
     color: str = _color("#FFFFFF")
     opacity: int = _num(100, 10, 100)
+    gain: int = _num(100, 100, 1000)  # percent, for the picture only, not for the sound
     width: int = _num(1720, 1, BASE_WIDTH)
     height: int = _num(140, 1, BASE_HEIGHT)
     x: int = _num(100, 0, BASE_WIDTH)
@@ -189,6 +190,14 @@ def apply_preset(preset: Config, current: Config) -> Config:
     """Take the style from the preset and keep the files and the title of the current episode."""
     styled = replace(preset, files=current.files)
     return with_value(styled, "text.episode.text", current.text.episode.text)
+
+
+def keep_wave_in_frame(cfg: Config) -> Config:
+    """Move the wave left and up as far as its size requires."""
+    wave = cfg.wave
+    x = max(0, min(wave.x, BASE_WIDTH - wave.width))
+    y = max(0, min(wave.y, BASE_HEIGHT - wave.height))
+    return replace(cfg, wave=replace(wave, x=x, y=y))
 
 
 def validate(cfg: Config) -> list[ConfigWarning]:

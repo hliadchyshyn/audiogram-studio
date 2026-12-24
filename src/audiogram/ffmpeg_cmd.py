@@ -65,9 +65,10 @@ def _filter_graph(cfg: Config) -> str:
     columns = width * cfg.video.fps
     rate = columns * max(1, round(WAVE_SAMPLE_RATE / columns))
     # draw=full: the default mode mixes overlapping samples and distorts the color and opacity.
+    gain = f"volume={wave.gain / 100}," if wave.gain != 100 else ""
     color = f"0x{wave.color.removeprefix('#')}@{wave.opacity / 100}"
     return (
-        f"[1:a]{mono}aresample={rate},showwaves=s={width}x{height}:mode={wave.mode}"
+        f"[1:a]{mono}aresample={rate},{gain}showwaves=s={width}x{height}:mode={wave.mode}"
         f":rate={cfg.video.fps}:colors={color}:draw=full[w];"
         # The loop filter decodes the picture once. With the input option `-loop 1` a slow computer
         # falls behind the audio, and ffmpeg fills gigabytes of memory with waiting wave frames.

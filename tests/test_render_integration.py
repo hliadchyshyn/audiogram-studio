@@ -91,6 +91,21 @@ def test_wave_fills_its_width_for_low_sample_rate_and_high_fps(folder):
     assert wave[0] <= 110 and wave[2] >= 1810
 
 
+def test_gain_makes_the_wave_taller(folder):
+    heights = []
+    for gain in (100, 400, 1000):
+        cfg = make(folder, seconds=2)
+        cfg = replace(cfg, wave=replace(cfg.wave, gain=gain))
+        RenderJob(prepare(cfg, FFMPEG)).run()
+        picture = folder / "frame.png"
+        ffmpeg("-ss", "1", "-i", cfg.files.output, "-frames:v", "1", picture)
+        with Image.open(picture) as image:
+            box = image.convert("L").point(lambda v: 255 if v > 128 else 0).getbbox()
+        heights.append(box[3] - box[1])
+    # The sine has 1/8 of the full volume, the wave is 140 pixels high.
+    assert heights == pytest.approx([17, 70, 140], abs=4)
+
+
 def test_fragment(folder):
     cfg = make(folder)
     plan = prepare(cfg, FFMPEG, start=3.5, duration=1)
